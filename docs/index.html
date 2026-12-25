@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glacial Lake Watch: Nepal</title>
+<meta name="description" content="Mapping glacial lakes in seven Nepal Himalaya basins from Sentinel-2 with a lightweight CNN, measuring their growth since 2016 and ranking glacial lake outburst flood (GLOF) risk.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Sentinel-2 · lightweight U-Net · GLOF risk screening</p>
+    <h1>Glacial Lake Watch<span>: Nepal</span></h1>
+    <p class="lede">A model trained only on <b>Bhutan</b> maps the glacial lakes of seven <b>Nepal</b> Himalaya basins,
+      measures how they have changed since 2016, and traces each flood path downstream to rank which lakes put the most people at risk.</p>
+    <div class="stats" id="stats">
+      <div><b data-k="n_lakes_recent">–</b><span>glacial lakes mapped (2023–24)</span></div>
+      <div><b data-k="area_recent_km2">–</b><span>km² of lake water</span></div>
+      <div><b data-k="growth">–</b><span>change in lake area since 2016–17</span></div>
+      <div><b data-k="pdgl">–</b><span>of ICIMOD's dangerous lakes found, never seen in training</span></div>
+    </div>
+    <nav class="toc">
+      <a href="#why">Why</a><a href="#map">Map</a><a href="#ranking">Ranking</a><a href="#validation">Validation</a>
+      <a href="#method">Method</a><a href="#limits">Limits</a><a href="#reproduce">Reproduce</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="why" class="wrap">
+  <h2>Why glacial lakes?</h2>
+  <div class="two">
+    <div>
+      <p>As Himalayan glaciers retreat, meltwater pools behind loose moraine dams. When a dam fails (often after an ice avalanche
+        or a landslide falls into the lake), the result is a <b>glacial lake outburst flood (GLOF)</b>: millions of cubic metres of water and debris
+        racing tens of kilometres down valleys where people live, farm and build hydropower.</p>
+      <p>Nepal's national inventory (ICIMOD 2020) counts thousands of glacial lakes and flags 47 as potentially dangerous across the Koshi, Gandaki and Karnali
+        basins. Inventories like that take years to produce and age quickly. This project asks whether a <b>small, cheap model on free satellite imagery</b> can
+        keep that picture up to date.</p>
+    </div>
+    <ul class="timeline">
+      <li><b>1985</b> Dig Tsho (Khumbu) bursts; the flood destroys the nearly finished Namche hydropower plant, bridges and farmland.</li>
+      <li><b>2016</b> A lake in Tibet drains into the Bhote Koshi, damaging roads, the Upper Bhote Koshi hydropower plant and settlements in Nepal.</li>
+      <li><b>2023</b> A GLOF-triggered flood sweeps through <b>Thame</b> village in the Khumbu, destroying houses, a school and a health post.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="map" class="wrap wide">
+  <h2>Interactive map</h2>
+  <p class="sub">Colour = screening priority. Lines = the traced flood path (60 km) for the 60 highest-ranked lakes. Click a lake for its numbers.
+    Toggle ICIMOD's 2020 dangerous-lake outlines to compare.</p>
+  <div id="leaflet"></div>
+  <div class="legend">
+    <span><i style="background:#ff3b5c"></i>High priority (top 20)</span>
+    <span><i style="background:#ffb020"></i>Medium (21–60)</span>
+    <span><i style="background:#39c6ff"></i>Low / screened</span>
+    <span><i style="background:#7fe3ff;opacity:.6"></i>Small lakes &lt; 0.02 km²</span>
+    <span><i class="ring" style="border-color:#c9ff3b"></i>ICIMOD PDGL (2020)</span>
+  </div>
+</section>
+
+<section id="ranking" class="wrap">
+  <h2>Which lakes matter most?</h2>
+  <p>Every lake ≥ 0.02 km² gets a transparent <b>hazard score</b> (size, growth since 2016, glacier contact, steep slopes around it that can shed
+    avalanches into it) and an <b>exposure score</b> (people and buildings on the valley floor along its traced 60 km flood path, from GHSL 2020 population and Google Open Buildings). Risk = hazard × exposure.
+    This is a first-pass screening, like ICIMOD's PDGL procedure. It points field teams at the lakes to check first; it does not replace field work.</p>
+  <div class="table-wrap"><table id="rank-table">
+    <thead><tr><th>#</th><th>Lake</th><th>Basin</th><th>Area km²</th><th>Δ since 2016</th><th>Glacier</th><th>Steep ring</th>
+      <th>People on path</th><th>Buildings</th><th>1st settlement</th><th>ICIMOD PDGL?</th></tr></thead>
+    <tbody></tbody></table></div>
+</section>
+
+<section id="validation" class="wrap">
+  <h2>Does it actually work?</h2>
+  <p>Three independent checks. The model was trained <b>only on Bhutan</b>; no Nepal label was ever used.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>1 · Held-out Bhutan blocks</h3>
+      <p class="small">Whole 30 × 30 km blocks kept out of training (pixel-level, lake class). Scored against the cleaned labels;
+        <a href="#" id="toggle-raw">show raw labels</a>.</p>
+      <div id="bars-test"></div>
+      <div id="obj-recall" class="kv"></div>
+    </div>
+    <div class="card">
+      <h3>2 · ICIMOD dangerous lakes</h3>
+      <p class="small">ICIMOD's 2020 potentially dangerous glacial lakes inside our basins, mapped on 2015 Landsat.</p>
+      <div id="pdgl-stats" class="kv"></div>
+      <div id="pdgl-scatter"></div>
+    </div>
+    <div class="card">
+      <h3>3 · Famous lakes</h3>
+      <p class="small">Well-known lakes and published areas.</p>
+      <table id="known" class="mini"><thead><tr><th>Lake</th><th>Ref km²</th><th>Ours</th><th>Risk #</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+  <figure>
+    <img src="img/test_examples.jpg" alt="Example predictions on held-out Bhutan tiles" loading="lazy">
+    <figcaption>Held-out Bhutan tiles. Cyan = correct lake pixels, magenta = false alarms, yellow = missed. The grey (ignored) patches are clearly visible lakes that the reference surveys skipped; we neither reward nor punish them.</figcaption>
+  </figure>
+  <div class="callout">
+    <b>Lesson from v1.</b> The original notebook reported <b>F1 = 0.977</b>. That came from a leaky evaluation: patches overlapped by 50 % and were split at random, so
+    validation pixels had already been seen in training, and every patch contained a lake. Re-scored on the held-out blocks above, the v1 model gets
+    <b id="v1-f1">–</b> F1 against the raw labels. Even that is optimistic, because its training patches were drawn from the whole Bhutan image, including these blocks.
+    Its real failure was transfer: on the 38 m Nepal image it labelled 54 km² of valley shadow as "lakes". v2 fixes the evaluation first, then the model,
+    and is 6× smaller.
+  </div>
+</section>
+
+<section id="change" class="wrap">
+  <h2>Change since 2016</h2>
+  <p>The same model, run on the same processing of 2016–17 and 2023–24 Sentinel-2 composites, gives a consistent before/after.</p>
+  <div id="basin-bars"></div>
+  <figure>
+    <img src="img/change_examples.jpg" alt="2016-17 vs 2023-24 Sentinel-2 crops of selected lakes with predicted outlines" loading="lazy">
+    <figcaption>Well-known dangerous lakes and the fastest-growing lakes in the study area. Yellow = 2016–17 prediction, cyan = 2023–24 prediction.</figcaption>
+  </figure>
+</section>
+
+<section id="method" class="wrap">
+  <h2>Method</h2>
+  <ol class="steps">
+    <li><b>Imagery.</b> Google Earth Engine, Sentinel-2 L1C (harmonized), post-monsoon window 20 Sep–30 Nov, Cloud Score+ masking, per-pixel median of two years.
+      Exported as 10 km × 10 km tiles at 10 m in UTM. Bands B2 B3 B4 B8 B11 B12 + Copernicus GLO-30 elevation and slope. The identical recipe is used for Bhutan, Nepal, 2016–17 and 2023–24.</li>
+    <li><b>Labels.</b> 1,802 hand-digitised Bhutan lake polygons (three surveys). Only pixels inside each survey's footprint count as "not lake"; everything else is ignored.</li>
+    <li><b>Model.</b> U-Net with a MobileNetV2 encoder (ImageNet init, 10 input channels incl. NDWI and MNDWI), <b>6.6 M parameters</b>, about 6× smaller than v1's DeepLabV3-ResNet50.
+      Random 256 px crops, half centred on lakes; BCE + Dice; mixed precision on a 6 GB laptop GPU. About 1 min per epoch.</li>
+    <li><b>Baselines.</b> NDWI threshold (tuned) and a LightGBM pixel classifier on the same features, scored on the same held-out blocks.</li>
+    <li><b>Mapping.</b> Sliding-window inference over each basin; lakes ≥ 0.003 km² (ICIMOD's minimum) above 3,000 m are vectorised.</li>
+    <li><b>Hazard &amp; exposure.</b> GLIMS glacier outlines → glacier contact; slope ring → avalanche potential; HydroSHEDS D8 flow directions → 60 km flood path;
+      GHSL population and Google Open Buildings → people and buildings on the valley floor along it.</li>
+  </ol>
+</section>
+
+<section id="limits" class="wrap">
+  <h2>Limitations, honestly</h2>
+  <ul>
+    <li>Frozen or turbid lakes, and lakes in deep shadow, can be missed; debris-covered glacier ponds change from month to month.</li>
+    <li>The Bhutan labels are not exhaustive, so pixel precision on held-out blocks is a <i>lower bound</i>.</li>
+    <li>ICIMOD mapped on 2015 Landsat (30 m); some area differences are real lake growth, not error.</li>
+    <li>Flood paths follow a 90 m D8 grid and ignore flood volume and dam geometry; exposure counts people near the channel, not modelled inundation.</li>
+    <li>The scores are a screening heuristic. Weighting choices are documented in <code>src/hazard.py</code> and easy to change.</li>
+  </ul>
+</section>
+
+<section id="reproduce" class="wrap">
+  <h2>Reproduce</h2>
+<pre><code>conda env create -f environment.yml &amp;&amp; conda activate glacierlakes
+earthengine authenticate
+export EE_PROJECT=&lt;your-gcp-project&gt;
+python -m src.gee_download --region bhutan --epoch recent --only-labelled
+python -m src.gee_download --region all-nepal --epoch recent
+python -m src.gee_download --region all-nepal --epoch past
+python -m src.gee_ancillary
+python -m src.make_labels &amp;&amp; python -m src.train &amp;&amp; python -m src.evaluate_test
+python -m src.baselines
+python -m src.predict --epoch recent &amp;&amp; python -m src.predict --epoch past
+python -m src.hazard &amp;&amp; python -m src.validate &amp;&amp; python -m src.build_site</code></pre>
+  <p class="small">Data: Copernicus Sentinel-2 (ESA), Cloud Score+ (Google), Copernicus GLO-30 DEM, GLIMS glacier database, HydroSHEDS (WWF), GHSL 2020 population (JRC), Google Open Buildings v3,
+    ICIMOD (2020) potentially dangerous glacial lakes (CC BY 4.0, doi:10.26066/RDS.1971950), Bhutan lake polygons from national/basin surveys. Basemap: Esri World Imagery.</p>
+</section>
+</main>
+
+<footer class="wrap small">Glacial Lake Watch: Nepal · v2 · research prototype, not an early-warning system.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>
