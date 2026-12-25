@@ -1,0 +1,24 @@
+name: glacierlakes
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - rasterio
+  - geopandas
+  - pyogrio
+  - scikit-learn
+  - scikit-image
+  - scipy
+  - matplotlib
+  - lightgbm
+  - jupyter
+  - ipykernel
+  - tqdm
+  - libblas=*=*openblas   # MKL build crashed (0xc06d007f) on Windows with pip torch
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu124
+      - torch==2.6.0
+      - torchvision==0.21.0
+      - segmentation-models-pytorch==0.6.0
+      - earthengine-api

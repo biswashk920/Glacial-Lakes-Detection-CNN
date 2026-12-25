@@ -1,0 +1,70 @@
+{
+ "n_lakes_recent": 1420,
+ "area_recent_km2": 94.36,
+ "n_lakes_past": 1393,
+ "area_past_km2": 91.62,
+ "n_new_since_2016": 178,
+ "n_screened": 633,
+ "pop_exposed_top20": 82185,
+ "bldg_exposed_top20": 20164,
+ "by_basin_past": {
+  "arun_barun": {
+   "n": 241,
+   "area_km2": 14.53
+  },
+  "humla": {
+   "n": 197,
+   "area_km2": 7.7
+  },
+  "kanchenjunga": {
+   "n": 349,
+   "area_km2": 21.13
+  },
+  "khumbu": {
+   "n": 230,
+   "area_km2": 14.53
+  },
+  "langtang": {
+   "n": 184,
+   "area_km2": 18.3
+  },
+  "manang": {
+   "n": 90,
+   "area_km2": 7.48
+  },
+  "rolwaling": {
+   "n": 102,
+   "area_km2": 7.95
+  }
+ },
+ "by_basin": {
+  "arun_barun": {
+   "n": 253,
+   "area_km2": 15.09
+  },
+  "humla": {
+   "n": 197,
+   "area_km2": 7.8
+  },
+  "kanchenjunga": {
+   "n": 355,
+   "area_km2": 21.81
+  },
+  "khumbu": {
+   "n": 235,
+   "area_km2": 14.61
+  },
+  "langtang": {
+   "n": 174,
+   "area_km2": 17.83
+  },
+  "manang": {
+   "n": 93,
+   "area_km2": 7.71
+  },
+  "rolwaling": {
+   "n": 113,
+   "area_km2": 9.5
+  }
+ }
+}

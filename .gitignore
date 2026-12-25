@@ -1,11 +1,12 @@
-# Large raster/image files
+# Large raster/image files (imagery lives in ../data, downloaded from GEE)
 *.tif
 *.tiff
+*.npy
 
-# Model checkpoint
+# Model checkpoints (best model is small enough to attach to a GitHub release instead)
 *.pth
 
-# Patch arrays (thousands of small files)
+# Patch arrays
 patches/
 
 # Regeneratable intermediate output
@@ -21,3 +22,5 @@ __pycache__/
 # OS files
 .DS_Store
 Thumbs.db
+
+!models/unet_mnv2.pth
